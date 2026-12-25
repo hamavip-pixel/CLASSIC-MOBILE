@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "667521999589",
+    "project_id": "classic-mobile-c2276",
+    "storage_bucket": "classic-mobile-c2276.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:667521999589:android:8227ed8a7463b5f2902a0c",
+        "android_client_info": {
+          "package_name": "com.hamavip.classicmobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAY09lU5qNYab5qCqIUZc0lwcyn2EGlVgc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
