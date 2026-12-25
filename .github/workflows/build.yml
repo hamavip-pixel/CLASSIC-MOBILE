@@ -3,6 +3,16 @@ name: CLASSIC MOBILE Build
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Choose build target"
+        required: true
+        type: choice
+        options:
+          - validate
+          - Android
+          - iOS
+        default: validate
   push:
     branches: [main]
 
@@ -10,19 +20,26 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: Android
-            runner: ubuntu-22.04
-            artifact: CLASSIC-MOBILE-APK
-          - target: iOS
-            runner: macos-14
-            artifact: CLASSIC-MOBILE-iOS
+  validate:
+    name: Validate Unity project
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
 
-    runs-on: ${{ matrix.runner }}
+      - name: Check project files
+        run: |
+          set -e
+          test -f ProjectSettings/ProjectVersion.txt
+          test -f Packages/manifest.json
+          test -d Assets
+          echo "Unity project structure looks OK."
+
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target != 'validate' }}
+    runs-on: ${{ inputs.target == 'iOS' && 'macos-14' || 'ubuntu-22.04' }}
 
     steps:
       - name: Checkout
@@ -30,12 +47,16 @@ jobs:
         with:
           lfs: true
 
-      - name: Check Unity project
+      - name: Check Unity license
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          test -f ProjectSettings/ProjectVersion.txt || {
-            echo "Unity project is incomplete"
+          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Unity license secrets are missing."
             exit 1
-          }
+          fi
 
       - name: Build
         uses: game-ci/unity-builder@v4
@@ -44,7 +65,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          targetPlatform: ${{ matrix.target }}
+          targetPlatform: ${{ inputs.target }}
           projectPath: .
           buildsPath: build
           buildName: CLASSIC-MOBILE
@@ -52,6 +73,6 @@ jobs:
       - name: Upload Build
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          name: CLASSIC-MOBILE-${{ inputs.target }}
           path: build
           if-no-files-found: error
