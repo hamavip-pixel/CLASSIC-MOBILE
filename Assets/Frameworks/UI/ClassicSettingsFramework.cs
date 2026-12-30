@@ -1,3 +1,6 @@
+
+// File: Assets/Frameworks/UI/ClassicSettingsFramework.cs
+
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -40,6 +43,9 @@ public class ClassicSettingsFramework : MonoBehaviour
 
         if (musicToggle != null)
             musicToggle.isOn = PlayerPrefs.GetInt("MusicEnabled", 1) == 1;
+
+        if (graphicsDropdown != null)
+            graphicsDropdown.value = PlayerPrefs.GetInt("GraphicsQuality", QualitySettings.GetQualityLevel());
     }
 
     public void OpenSettings()
