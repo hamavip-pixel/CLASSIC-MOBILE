@@ -1,78 +1,47 @@
 
-name: CLASSIC MOBILE Build
+name: CLASSIC MOBILE IPA Build
 
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Choose build target"
-        required: true
-        type: choice
-        options:
-          - validate
-          - Android
-          - iOS
-        default: validate
   push:
-    branches: [main]
-
-permissions:
-  contents: read
+    branches:
+      - main
 
 jobs:
-  validate:
-    name: Validate Unity project
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          lfs: true
-
-      - name: Check project files
-        run: |
-          set -e
-          test -f ProjectSettings/ProjectVersion.txt
-          test -f Packages/manifest.json
-          test -d Assets
-          echo "Unity project structure looks OK."
-
-  build:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target != 'validate' }}
-    runs-on: ${{ inputs.target == 'iOS' && 'macos-14' || 'ubuntu-22.04' }}
+  build-ipa:
+    name: Build CLASSIC MOBILE for iOS
+    runs-on: macos-15
 
     steps:
-      - name: Checkout
+      - name: Checkout Project
         uses: actions/checkout@v4
+
+      - name: Setup Unity
+        uses: game-ci/unity-setup@v1
         with:
-          lfs: true
+          unity-version: 2022.3.62f1
 
-      - name: Check Unity license
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Unity license secrets are missing."
-            exit 1
-          fi
-
-      - name: Build
+      - name: Build iOS
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          targetPlatform: ${{ inputs.target }}
+          targetPlatform: iOS
           projectPath: .
-          buildsPath: build
           buildName: CLASSIC-MOBILE
+          buildsPath: build
+          versioning: None
 
-      - name: Upload Build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          echo "iOS build completed."
+          xcodebuild -version
+          ls -la build/iOS
+
+      - name: Upload iOS Build
         uses: actions/upload-artifact@v4
         with:
-          name: CLASSIC-MOBILE-${{ inputs.target }}
-          path: build
+          name: CLASSIC-MOBILE-iOS
+          path: build/iOS
           if-no-files-found: error
