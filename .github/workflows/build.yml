@@ -1,5 +1,5 @@
 
-name: CLASSIC MOBILE IPA Build
+name: CLASSIC MOBILE iOS Build
 
 on:
   workflow_dispatch:
@@ -8,36 +8,29 @@ on:
       - main
 
 jobs:
-  build-ipa:
-    name: Build CLASSIC MOBILE for iOS
+  build-ios:
+    name: CLASSIC MOBILE iOS
     runs-on: macos-15
+    timeout-minutes: 90
 
     steps:
-      - name: Checkout Project
+      - name: Checkout Repository
         uses: actions/checkout@v4
-
-      - name: Setup Unity
-        uses: game-ci/unity-setup@v1
         with:
-          unity-version: 2022.3.62f1
+          lfs: true
 
       - name: Build iOS
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          targetPlatform: iOS
           projectPath: .
+          targetPlatform: iOS
+          unityVersion: auto
           buildName: CLASSIC-MOBILE
           buildsPath: build
-          versioning: None
-
-      - name: Package IPA
-        run: |
-          mkdir -p Payload
-          echo "iOS build completed."
-          xcodebuild -version
-          ls -la build/iOS
 
       - name: Upload iOS Build
         uses: actions/upload-artifact@v4
